@@ -1,0 +1,20 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: python -m pip install -e ".[dev]"
+      - name: Build model artifacts
+        run: python -m clinical_research_dashboard.build_model --raw data/raw/trial_activation_records.csv --out data/model --html dashboards/clinical_research_report.html
+      - name: Run tests
+        run: python -m pytest -q

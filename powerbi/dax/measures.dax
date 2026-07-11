@@ -1,0 +1,72 @@
+-- Core volume
+Total Studies =
+DISTINCTCOUNT ( fact_trial_performance[trial_id] )
+
+Active Studies =
+CALCULATE (
+    [Total Studies],
+    fact_trial_performance[current_status] = "Active"
+)
+
+Pending Activation =
+CALCULATE (
+    [Total Studies],
+    fact_trial_performance[current_status] = "Pending Activation"
+)
+
+Delayed Studies =
+CALCULATE (
+    [Total Studies],
+    fact_trial_performance[exception_flag] = TRUE ()
+)
+
+Delay Rate =
+DIVIDE ( [Delayed Studies], [Total Studies] )
+
+-- Activation and service performance
+Average Activation Days =
+AVERAGE ( fact_trial_performance[activation_days] )
+
+Median Activation Days =
+MEDIAN ( fact_trial_performance[activation_days] )
+
+Average Service Delay Days =
+AVERAGE ( fact_trial_performance[service_delay_days] )
+
+Studies Over 90 Days =
+CALCULATE (
+    [Total Studies],
+    fact_trial_performance[activation_days] > 90
+)
+
+-- Enrollment
+Enrollment Target =
+SUM ( fact_trial_performance[enrollment_target] )
+
+Enrolled To Date =
+SUM ( fact_trial_performance[enrolled_to_date] )
+
+Enrollment Attainment =
+DIVIDE ( [Enrolled To Date], [Enrollment Target] )
+
+Screen Failure Rate =
+DIVIDE (
+    SUM ( fact_trial_performance[screen_failures] ),
+    SUM ( fact_trial_performance[screen_failures] ) + [Enrolled To Date]
+)
+
+-- Workload and exceptions
+Monthly Visit Load =
+SUM ( fact_trial_performance[monthly_visits] )
+
+Open Query Count =
+SUM ( fact_trial_performance[open_queries] )
+
+Billing Hold Days =
+SUM ( fact_trial_performance[billing_hold_days] )
+
+High Priority Reviews =
+CALCULATE (
+    [Total Studies],
+    fact_trial_performance[review_priority] = "High"
+)

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinical Research Performance Dashboard</title>
+  <style>
+    :root { color-scheme: light; --ink:#17202a; --muted:#637083; --line:#d9e1ec; --blue:#2454a6; --teal:#168577; --gold:#b7791f; --red:#b42318; --panel:#f8fafc; }
+    body { margin:0; font-family: Arial, sans-serif; color:var(--ink); background:#ffffff; }
+    header { padding:28px 36px 18px; border-bottom:1px solid var(--line); }
+    h1 { margin:0 0 8px; font-size:28px; }
+    p { margin:0; color:var(--muted); }
+    main { padding:24px 36px 40px; display:grid; gap:24px; }
+    section { display:grid; gap:14px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+    article { border:1px solid var(--line); border-radius:8px; padding:14px; background:var(--panel); }
+    article span { display:block; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    article strong { display:block; margin-top:8px; font-size:24px; }
+    .two-col { display:grid; grid-template-columns:minmax(280px, 1fr) minmax(360px, 1.4fr); gap:20px; align-items:start; }
+    .bar-row { display:grid; grid-template-columns:145px 1fr 44px; gap:10px; align-items:center; font-size:13px; }
+    .bar-row div { height:14px; background:#e8eef7; border-radius:3px; overflow:hidden; }
+    .bar-row i { display:block; height:100%; background:linear-gradient(90deg, var(--teal), var(--blue)); }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { border-bottom:1px solid var(--line); padding:9px 8px; text-align:left; }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; }
+    @media (max-width: 780px) { header, main { padding-left:18px; padding-right:18px; } .two-col { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Clinical Research Performance Dashboard</h1>
+    <p>Activation, enrollment, workload, billing review, and exception tracking for a synthetic clinical research portfolio.</p>
+  </header>
+  <main>
+    <section>
+      <h2>Executive KPIs</h2>
+      <div class="cards"><article><span>Total studies</span><strong>18</strong></article>
+<article><span>Active studies</span><strong>12</strong></article>
+<article><span>Pending activation</span><strong>6</strong></article>
+<article><span>Delayed or exception studies</span><strong>10</strong></article>
+<article><span>Delay rate</span><strong>55.6%</strong></article>
+<article><span>Average activation days</span><strong>102.3 days</strong></article>
+<article><span>Median activation days</span><strong>89.5 days</strong></article>
+<article><span>Average service delay days</span><strong>40.2 days</strong></article>
+<article><span>Enrollment attainment</span><strong>50.5%</strong></article>
+<article><span>Monthly visit load</span><strong>537</strong></article>
+<article><span>Open queries</span><strong>150</strong></article>
+<article><span>Billing hold days</span><strong>244 days</strong></article>
+<article><span>High priority reviews</span><strong>7</strong></article></div>
+    </section>
+    <section class="two-col">
+      <div>
+        <h2>Monthly Visit Load by Department</h2>
+        <div class='bar-row'><span>Cardiology</span><div><i style='width:83%'></i></div><b>73</b></div>
+<div class='bar-row'><span>Critical Care</span><div><i style='width:100%'></i></div><b>88</b></div>
+<div class='bar-row'><span>Family Medicine</span><div><i style='width:43%'></i></div><b>38</b></div>
+<div class='bar-row'><span>Gastroenterology</span><div><i style='width:0%'></i></div><b>0</b></div>
+<div class='bar-row'><span>Hematology</span><div><i style='width:39%'></i></div><b>34</b></div>
+<div class='bar-row'><span>Nephrology</span><div><i style='width:62%'></i></div><b>55</b></div>
+<div class='bar-row'><span>Neurology</span><div><i style='width:67%'></i></div><b>59</b></div>
+<div class='bar-row'><span>Oncology</span><div><i style='width:75%'></i></div><b>66</b></div>
+<div class='bar-row'><span>Pathology</span><div><i style='width:0%'></i></div><b>0</b></div>
+<div class='bar-row'><span>Pediatrics</span><div><i style='width:0%'></i></div><b>0</b></div>
+<div class='bar-row'><span>Population Health</span><div><i style='width:20%'></i></div><b>18</b></div>
+<div class='bar-row'><span>Psychiatry</span><div><i style='width:0%'></i></div><b>0</b></div>
+<div class='bar-row'><span>Pulmonology</span><div><i style='width:53%'></i></div><b>47</b></div>
+<div class='bar-row'><span>Trauma Surgery</span><div><i style='width:42%'></i></div><b>37</b></div>
+<div class='bar-row'><span>Women&#x27;s Health</span><div><i style='width:25%'></i></div><b>22</b></div>
+      </div>
+      <div>
+        <h2>Exception Review Queue</h2>
+        <table>
+          <thead><tr><th>Trial</th><th>Department</th><th>Status</th><th>Activation</th><th>Queries</th><th>Hold</th><th>Priority</th></tr></thead>
+          <tbody><tr><td>CR-1003</td><td>Pediatrics</td><td>Delayed</td><td>210</td><td>11</td><td>26</td><td>High</td></tr>
+<tr><td>CR-1012</td><td>Psychiatry</td><td>At Risk</td><td>180</td><td>13</td><td>21</td><td>High</td></tr>
+<tr><td>CR-1005</td><td>Neurology</td><td>Delayed</td><td>168</td><td>19</td><td>44</td><td>High</td></tr>
+<tr><td>CR-1014</td><td>Pathology</td><td>Delayed</td><td>133</td><td>16</td><td>39</td><td>High</td></tr>
+<tr><td>CR-1010</td><td>Gastroenterology</td><td>Delayed</td><td>118</td><td>10</td><td>33</td><td>High</td></tr>
+<tr><td>CR-1018</td><td>Hematology</td><td>Delayed</td><td>111</td><td>17</td><td>28</td><td>High</td></tr>
+<tr><td>CR-1009</td><td>Neurology</td><td>At Risk</td><td>92</td><td>14</td><td>18</td><td>High</td></tr>
+<tr><td>CR-1007</td><td>Cardiology</td><td>At Risk</td><td>105</td><td>7</td><td>9</td><td>Medium</td></tr>
+<tr><td>CR-1016</td><td>Gastroenterology</td><td>At Risk</td><td>101</td><td>9</td><td>14</td><td>Medium</td></tr>
+<tr><td>CR-1002</td><td>Nephrology</td><td>At Risk</td><td>87</td><td>8</td><td>12</td><td>Medium</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

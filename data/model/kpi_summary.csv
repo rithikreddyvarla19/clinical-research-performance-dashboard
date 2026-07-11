@@ -1,0 +1,14 @@
+metric,value,format
+Total studies,18,count
+Active studies,12,count
+Pending activation,6,count
+Delayed or exception studies,10,count
+Delay rate,0.5556,percent
+Average activation days,102.3,days
+Median activation days,89.5,days
+Average service delay days,40.2,days
+Enrollment attainment,0.5047,percent
+Monthly visit load,537,count
+Open queries,150,count
+Billing hold days,244,days
+High priority reviews,7,count

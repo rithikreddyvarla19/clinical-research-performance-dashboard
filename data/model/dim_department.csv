@@ -1,0 +1,16 @@
+department_name,therapeutic_area_count,active_studies,pending_studies,monthly_visit_load,open_query_count,billing_hold_days
+Cardiology,1,2,0,73,10,9
+Critical Care,1,1,0,88,4,0
+Family Medicine,1,1,0,38,2,0
+Gastroenterology,2,0,2,0,19,47
+Hematology,1,1,0,34,17,28
+Nephrology,1,1,0,55,8,12
+Neurology,1,1,1,59,33,62
+Oncology,1,1,0,66,5,0
+Pathology,1,0,1,0,16,39
+Pediatrics,1,0,1,0,11,26
+Population Health,1,1,0,18,0,0
+Psychiatry,1,0,1,0,13,21
+Pulmonology,1,1,0,47,6,0
+Trauma Surgery,1,1,0,37,5,0
+Women's Health,1,1,0,22,1,0
