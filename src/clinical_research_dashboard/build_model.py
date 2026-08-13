@@ -4,44 +4,86 @@ import argparse
 import csv
 import html
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from statistics import median
 
 REPORT_DATE = date(2026, 3, 31)
+REQUIRED_COLUMNS = {
+    "trial_id",
+    "department",
+    "therapeutic_area",
+    "activation_submitted",
+    "irb_approval_date",
+    "contract_executed_date",
+    "site_open_date",
+    "current_status",
+    "milestone_status",
+    "enrollment_target",
+    "enrolled_to_date",
+    "monthly_visits",
+    "open_queries",
+    "billing_hold_days",
+}
+
+
+class InputDataError(ValueError):
+    """Raised when the source extract cannot be transformed safely."""
 
 
 def parse_date(value: str) -> date | None:
     value = value.strip()
     if not value:
         return None
-    return datetime.strptime(value, "%Y-%m-%d").date()
+    return date.fromisoformat(value)
 
 
 def read_records(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        raise InputDataError(f"source file does not exist: {path}")
     with path.open("r", newline="", encoding="utf-8") as handle:
-        return list(csv.DictReader(handle))
+        reader = csv.DictReader(handle)
+        columns = set(reader.fieldnames or [])
+        missing = sorted(REQUIRED_COLUMNS - columns)
+        if missing:
+            raise InputDataError(
+                f"source file is missing columns: {', '.join(missing)}"
+            )
+        rows = list(reader)
+    if not rows:
+        raise InputDataError("source file contains no data rows")
+    return rows
 
 
-def transform_records(records: list[dict[str, str]]) -> list[dict[str, object]]:
+def transform_records(
+    records: list[dict[str, str]], report_date: date = REPORT_DATE
+) -> list[dict[str, object]]:
     transformed: list[dict[str, object]] = []
     for row in records:
         submitted = parse_date(row["activation_submitted"])
         irb = parse_date(row["irb_approval_date"])
         contract = parse_date(row["contract_executed_date"])
         site_open = parse_date(row["site_open_date"])
-        activation_end = site_open or REPORT_DATE
+        activation_end = site_open or report_date
         activation_days = (activation_end - submitted).days if submitted else 0
 
-        latest_ready_date = max([d for d in [irb, contract] if d is not None], default=submitted)
-        service_delay_days = max((activation_end - latest_ready_date).days, 0) if latest_ready_date else 0
+        latest_ready_date = max(
+            [d for d in [irb, contract] if d is not None], default=submitted
+        )
+        service_delay_days = (
+            max((activation_end - latest_ready_date).days, 0)
+            if latest_ready_date
+            else 0
+        )
 
         target = int(row["enrollment_target"])
         enrolled = int(row["enrolled_to_date"])
         open_queries = int(row["open_queries"])
         billing_hold_days = int(row["billing_hold_days"])
         enrollment_attainment = round(enrolled / target, 4) if target else 0
-        is_under_enrolled = row["current_status"] == "Active" and enrollment_attainment < 0.6
+        is_under_enrolled = (
+            row["current_status"] == "Active" and enrollment_attainment < 0.6
+        )
         exception_flag = (
             row["milestone_status"] == "Delayed"
             or activation_days > 90
@@ -50,7 +92,9 @@ def transform_records(records: list[dict[str, str]]) -> list[dict[str, object]]:
             or is_under_enrolled
         )
         review_priority = "Low"
-        if exception_flag and (billing_hold_days > 14 or open_queries > 10 or activation_days > 120):
+        if exception_flag and (
+            billing_hold_days > 14 or open_queries > 10 or activation_days > 120
+        ):
             review_priority = "High"
         elif exception_flag:
             review_priority = "Medium"
@@ -68,7 +112,9 @@ def transform_records(records: list[dict[str, str]]) -> list[dict[str, object]]:
     return transformed
 
 
-def build_department_dimension(facts: list[dict[str, object]]) -> list[dict[str, object]]:
+def build_department_dimension(
+    facts: list[dict[str, object]],
+) -> list[dict[str, object]]:
     grouped: dict[str, list[dict[str, object]]] = defaultdict(list)
     for fact in facts:
         grouped[str(fact["department"])].append(fact)
@@ -78,18 +124,30 @@ def build_department_dimension(facts: list[dict[str, object]]) -> list[dict[str,
         rows.append(
             {
                 "department_name": department,
-                "therapeutic_area_count": len({item["therapeutic_area"] for item in items}),
-                "active_studies": sum(item["current_status"] == "Active" for item in items),
-                "pending_studies": sum(item["current_status"] == "Pending Activation" for item in items),
-                "monthly_visit_load": sum(int(item["monthly_visits"]) for item in items),
+                "therapeutic_area_count": len(
+                    {item["therapeutic_area"] for item in items}
+                ),
+                "active_studies": sum(
+                    item["current_status"] == "Active" for item in items
+                ),
+                "pending_studies": sum(
+                    item["current_status"] == "Pending Activation" for item in items
+                ),
+                "monthly_visit_load": sum(
+                    int(item["monthly_visits"]) for item in items
+                ),
                 "open_query_count": sum(int(item["open_queries"]) for item in items),
-                "billing_hold_days": sum(int(item["billing_hold_days"]) for item in items),
+                "billing_hold_days": sum(
+                    int(item["billing_hold_days"]) for item in items
+                ),
             }
         )
     return rows
 
 
 def summarize_kpis(facts: list[dict[str, object]]) -> list[dict[str, object]]:
+    if not facts:
+        raise InputDataError("cannot summarize an empty fact table")
     total = len(facts)
     active = sum(fact["current_status"] == "Active" for fact in facts)
     pending = sum(fact["current_status"] == "Pending Activation" for fact in facts)
@@ -108,11 +166,31 @@ def summarize_kpis(facts: list[dict[str, object]]) -> list[dict[str, object]]:
         {"metric": "Active studies", "value": active, "format": "count"},
         {"metric": "Pending activation", "value": pending, "format": "count"},
         {"metric": "Delayed or exception studies", "value": delayed, "format": "count"},
-        {"metric": "Delay rate", "value": round(delayed / total, 4), "format": "percent"},
-        {"metric": "Average activation days", "value": round(sum(activation_days) / total, 1), "format": "days"},
-        {"metric": "Median activation days", "value": median(activation_days), "format": "days"},
-        {"metric": "Average service delay days", "value": round(sum(service_delay_days) / total, 1), "format": "days"},
-        {"metric": "Enrollment attainment", "value": round(enrolled / targets, 4), "format": "percent"},
+        {
+            "metric": "Delay rate",
+            "value": round(delayed / total, 4),
+            "format": "percent",
+        },
+        {
+            "metric": "Average activation days",
+            "value": round(sum(activation_days) / total, 1),
+            "format": "days",
+        },
+        {
+            "metric": "Median activation days",
+            "value": median(activation_days),
+            "format": "days",
+        },
+        {
+            "metric": "Average service delay days",
+            "value": round(sum(service_delay_days) / total, 1),
+            "format": "days",
+        },
+        {
+            "metric": "Enrollment attainment",
+            "value": round(enrolled / targets, 4),
+            "format": "percent",
+        },
         {"metric": "Monthly visit load", "value": monthly_visits, "format": "count"},
         {"metric": "Open queries", "value": open_queries, "format": "count"},
         {"metric": "Billing hold days", "value": billing_hold_days, "format": "days"},
@@ -134,11 +212,15 @@ def format_metric(value: object, metric_format: str) -> str:
     if metric_format == "percent":
         return f"{float(value) * 100:.1f}%"
     if metric_format == "days":
-        return f"{float(value):.1f} days" if isinstance(value, float) else f"{value} days"
+        return (
+            f"{float(value):.1f} days" if isinstance(value, float) else f"{value} days"
+        )
     return f"{value}"
 
 
-def write_dashboard_preview(path: Path, kpis: list[dict[str, object]], facts: list[dict[str, object]]) -> None:
+def write_dashboard_preview(
+    path: Path, kpis: list[dict[str, object]], facts: list[dict[str, object]]
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     kpi_cards = "\n".join(
         f"<article><span>{html.escape(str(row['metric']))}</span><strong>{format_metric(row['value'], str(row['format']))}</strong></article>"
@@ -154,15 +236,24 @@ def write_dashboard_preview(path: Path, kpis: list[dict[str, object]], facts: li
         f"<td>{row['billing_hold_days']}</td>"
         f"<td>{html.escape(str(row['review_priority']))}</td>"
         "</tr>"
-        for row in sorted(facts, key=lambda item: (item["review_priority"] != "High", -int(item["activation_days"])))[:10]
+        for row in sorted(
+            facts,
+            key=lambda item: (
+                item["review_priority"] != "High",
+                -int(item["activation_days"]),
+            ),
+        )[:10]
     )
     department_totals = build_department_dimension(facts)
-    max_visits = max(int(row["monthly_visit_load"]) for row in department_totals)
+    max_visits = max(
+        (int(row["monthly_visit_load"]) for row in department_totals), default=0
+    )
     department_bars = "\n".join(
         f"<div class='bar-row'><span>{html.escape(str(row['department_name']))}</span>"
         f"<div><i style='width:{int(row['monthly_visit_load']) / max_visits * 100:.0f}%'></i></div>"
         f"<b>{row['monthly_visit_load']}</b></div>"
         for row in department_totals
+        if max_visits
     )
     path.write_text(
         f"""<!doctype html>
@@ -224,7 +315,9 @@ def write_dashboard_preview(path: Path, kpis: list[dict[str, object]], facts: li
     )
 
 
-def build(raw_path: Path, out_dir: Path, html_path: Path | None = None) -> dict[str, Path]:
+def build(
+    raw_path: Path, out_dir: Path, html_path: Path | None = None
+) -> dict[str, Path]:
     records = read_records(raw_path)
     facts = transform_records(records)
     departments = build_department_dimension(facts)
@@ -242,10 +335,16 @@ def build(raw_path: Path, out_dir: Path, html_path: Path | None = None) -> dict[
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build clinical research dashboard model files.")
-    parser.add_argument("--raw", type=Path, default=Path("data/raw/trial_activation_records.csv"))
+    parser = argparse.ArgumentParser(
+        description="Build clinical research dashboard model files."
+    )
+    parser.add_argument(
+        "--raw", type=Path, default=Path("data/raw/trial_activation_records.csv")
+    )
     parser.add_argument("--out", type=Path, default=Path("data/model"))
-    parser.add_argument("--html", type=Path, default=Path("dashboards/clinical_research_report.html"))
+    parser.add_argument(
+        "--html", type=Path, default=Path("dashboards/clinical_research_report.html")
+    )
     args = parser.parse_args()
     outputs = build(args.raw, args.out, args.html)
     for name, path in outputs.items():

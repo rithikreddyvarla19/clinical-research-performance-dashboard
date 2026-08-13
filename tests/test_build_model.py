@@ -1,6 +1,14 @@
 from pathlib import Path
 
-from clinical_research_dashboard.build_model import build, summarize_kpis, transform_records
+import pytest
+
+from clinical_research_dashboard.build_model import (
+    InputDataError,
+    build,
+    read_records,
+    summarize_kpis,
+    transform_records,
+)
 
 
 def test_transform_flags_delayed_and_billing_exceptions():
@@ -95,7 +103,12 @@ def test_kpi_summary_uses_all_records():
 
 
 def test_build_writes_expected_outputs(tmp_path):
-    raw = Path(__file__).resolve().parents[1] / "data" / "raw" / "trial_activation_records.csv"
+    raw = (
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "raw"
+        / "trial_activation_records.csv"
+    )
     out_dir = tmp_path / "model"
     html_path = tmp_path / "dashboard.html"
 
@@ -105,3 +118,16 @@ def test_build_writes_expected_outputs(tmp_path):
     assert outputs["departments"].exists()
     assert outputs["kpis"].exists()
     assert html_path.exists()
+
+
+def test_empty_summary_is_rejected():
+    with pytest.raises(InputDataError, match="empty fact table"):
+        summarize_kpis([])
+
+
+def test_missing_source_columns_are_reported(tmp_path):
+    source = tmp_path / "bad.csv"
+    source.write_text("trial_id,department\nCR-1,Cardiology\n", encoding="utf-8")
+
+    with pytest.raises(InputDataError, match="missing columns"):
+        read_records(source)

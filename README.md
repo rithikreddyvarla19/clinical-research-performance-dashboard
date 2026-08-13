@@ -1,12 +1,12 @@
 # Clinical Research Performance Dashboard
 
-Power BI-style operating dashboard for clinical research leadership. The project uses synthetic trial activation and enrollment records to model the kind of spreadsheet-heavy workflow a research office would normally manage by hand.
+Transforms a synthetic clinical-trial operations extract into auditable fact, dimension, and KPI files. A static HTML report and Power BI formulas consume the same metrics.
 
 The local build produces a clean star-schema export, KPI summary file, and a lightweight HTML preview of the dashboard. Power BI artifacts are included as DAX measures and Power Query scripts so the same logic can be moved into a `.pbix` or Fabric workspace.
 
-## Why This Exists
+## Input and output
 
-Clinical research teams often need to know whether studies are moving through activation on time, where workload is getting stuck, which departments have review backlogs, and whether enrollment or billing issues are quietly building risk. The source data in this repo imitates that operational mess: inconsistent statuses, milestone dates, billing holds, open query counts, and aging buckets.
+Input is `data/raw/trial_activation_records.csv`, with one row per trial. The build writes `fact_trial_performance.csv`, `dim_department.csv`, and `kpi_summary.csv` under `data/model/`.
 
 ## What Is Included
 
@@ -52,6 +52,10 @@ Open `dashboards/clinical_research_report.html` to review the static dashboard p
 3. **Department Workload**: active protocols, monthly visit load, open queries, and review ownership.
 4. **Exception Review**: delayed studies, long billing holds, under-enrolled studies, and records needing operational follow-up.
 
-## Notes
+## Design choices and constraints
 
-The data is synthetic and intentionally small enough to audit by eye. The design goal is to show the end-to-end analytics thinking: clean source records, model business entities, define measures once, and create views a clinical research manager could actually use in a weekly review.
+- The standard-library CSV implementation keeps the local build dependency-free. It is appropriate for small extracts, not multi-gigabyte feeds.
+- Required columns and empty inputs fail before any output is written.
+- `REPORT_DATE` closes open activation intervals for the checked-in fixture. Scheduled runs should pass an explicit reporting date rather than relying on wall-clock time.
+- Outputs are full refreshes. Incremental history and slowly changing dimensions are outside this repository's scope.
+- Data is synthetic and does not represent patients or actual studies.
